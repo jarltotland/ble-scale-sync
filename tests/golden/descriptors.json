@@ -233,12 +233,24 @@
       "priority": 230,
       "names": {
         "exact": [
-          "es-26bb-b"
+          "es-26bb-b",
+          "r-a012",
+          "r-a020"
         ]
       }
     },
     "charNotifyUuid": "00002a1000001000800000805f9b34fb",
     "charWriteUuid": "00002a1100001000800000805f9b34fb",
+    "characteristics": [
+      {
+        "uuid": "00002a1000001000800000805f9b34fb",
+        "type": "notify"
+      },
+      {
+        "uuid": "00002a1100001000800000805f9b34fb",
+        "type": "write"
+      }
+    ],
     "completionHoldMs": 8000,
     "hooks": [
       "onConnected",

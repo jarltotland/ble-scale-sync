@@ -61,6 +61,11 @@ describe('RenphoEs26bbAdapter', () => {
       expect(makeAdapter().matches(mockPeripheral('es-26bb-b'))).toBe(true);
     });
 
+    it('matches the Elis Solar models R-A012 and R-A020', () => {
+      expect(makeAdapter().matches(mockPeripheral('R-A020'))).toBe(true);
+      expect(makeAdapter().matches(mockPeripheral('R-A012'))).toBe(true);
+    });
+
     it('matches case-insensitive', () => {
       expect(makeAdapter().matches(mockPeripheral('ES-26BB-B'))).toBe(true);
     });
@@ -71,6 +76,39 @@ describe('RenphoEs26bbAdapter', () => {
 
     it('does not match unrelated name', () => {
       expect(makeAdapter().matches(mockPeripheral('Random Scale'))).toBe(false);
+    });
+  });
+
+  // Frames from a DEBUG log of a Renpho Elis Solar 2 (R-A020) weigh-in on
+  // 2026-12-26 (tests/fixtures/renpho/r-a020.ts). Changed for privacy: the
+  // weight [6..9] and the final's impedance [10..11] are made-up values
+  // (80.00 / 79.90 kg, 500 ohm), and the checksum [12] is recomputed.
+  // The status (0x11) and start-answer (0x10) frames are as the scale sent them.
+  describe('R-A020 frames', () => {
+    const frame = (h: string): Buffer => Buffer.from(h.replace(/ /g, ''), 'hex');
+
+    it('parses the final (type 0x01) with [3..4] = payload length', () => {
+      expect(
+        makeAdapter().parseNotification(frame('55 aa 14 00 07 01 00 00 1f 40 01 f4 6f')),
+      ).toEqual({ weight: 80, impedance: 500 });
+    });
+
+    it('drops the progress frames (type 0x00)', () => {
+      const adapter = makeAdapter();
+      expect(adapter.parseNotification(frame('55 aa 14 00 07 00 00 00 1f 40 00 00 79'))).toBeNull();
+      expect(adapter.parseNotification(frame('55 aa 14 00 07 00 00 00 1f 36 00 00 6f'))).toBeNull();
+    });
+
+    it('drops the status (0x11) and start-answer (0x10) frames', () => {
+      const adapter = makeAdapter();
+      expect(adapter.parseNotification(frame('55 aa 11 00 05 01 00 01 03 00 1a'))).toBeNull();
+      expect(adapter.parseNotification(frame('55 aa 10 00 01 01 11'))).toBeNull();
+    });
+
+    it('drops the frame without a 55 AA header it sends now and then', () => {
+      expect(
+        makeAdapter().parseNotification(frame('20 a4 20 00 20 10 2c 00 20 00 00 00 00')),
+      ).toBeNull();
     });
   });
 
@@ -158,7 +196,13 @@ describe('RenphoEs26bbAdapter', () => {
       expect(Array.from(data as number[])).toEqual([
         0x55, 0xaa, 0x90, 0x00, 0x04, 0x01, 0x00, 0x00, 0x00, 0x94,
       ]);
-      expect(withResponse).toBe(false);
+      // With response, as openScale does: 0x2A11 only has the write property.
+      expect(withResponse).toBe(true);
+    });
+
+    it('subscribes before onConnected (multi-char bindings)', () => {
+      const adapter = makeAdapter();
+      expect(adapter.characteristics?.map((b) => b.type)).toEqual(['notify', 'write']);
     });
 
     it('fires offline ack when 0x15 frame is parsed', async () => {

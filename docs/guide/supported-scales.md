@@ -46,6 +46,7 @@ _Weight only_ means the weight is read and body composition is estimated from BM
 | Renpho ES-WBE28                                                        | Weight only      | Standard GATT variant |
 | Renpho A-R003                                                          | Yes              | Experimental. Advertises no name, so it needs `ble.scale_mac` on the default Linux transport and on macOS. Read with the QN protocol; see [Renpho scales](./scales/renpho#a-r003) |
 | Renpho ES-26BB-B                                                       | Yes              |       |
+| Renpho Elis Solar 2 (`R-A020`) / Elis Solar (`R-A012`)                 | Yes              | ES-26BB-B protocol, matched by its name; the R-A012 is untested. A proxy that drops the name (no scan response) hands it to ES-CS20M: set `ble.force_scale_adapter: Renpho ES-26BB` |
 | Renpho R-MSC04 (MorphoScan Nova)                                       | Weight only      | The scale's own body fat with `ble.rmsc04_profile_byte`; see [Renpho scales](./scales/renpho) |
 | 1byone / Eufy C1 / P1                                                  | Yes              |       |
 | Eufy Smart Scale P2 (T9148) / P2 Pro (T9149)                           | Yes              | Body composition over a connection; the broadcast gives weight only |

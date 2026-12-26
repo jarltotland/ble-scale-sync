@@ -17,18 +17,18 @@
   ],
   "subscribes": [
     {
-      "seq": 1,
+      "seq": 0,
       "atMs": 0,
       "uuid": "2a10"
     }
   ],
   "writes": [
     {
-      "seq": 0,
+      "seq": 1,
       "atMs": 0,
       "uuid": "2a11",
       "hex": "55aa9000040100000094",
-      "withResponse": false
+      "withResponse": true
     },
     {
       "seq": 2,

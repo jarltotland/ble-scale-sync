@@ -1,5 +1,6 @@
 import type {
   BleDeviceInfo,
+  CharacteristicBinding,
   ConnectionContext,
   ScaleAdapterCore,
   GattWiring,
@@ -43,12 +44,28 @@ function isChecksumValid(data: Buffer): boolean {
  *   - Offline frame (0x15): weight at [5-8] BE u32 / 100, impedance at [9-10] BE u16, secondsAgo at [11-14] BE u32
  *   - Last byte = sum(prev) & 0xFF
  *   - Offline frames MUST be acked (55 AA 95 00 01 01 96), otherwise scale resends them on every reconnect.
+ *
+ * Also drives the solar Elis Solar scales (R-A012, R-A020), which openScale
+ * handles with the same handler. Like openScale, notifications are enabled
+ * first and the start command is written after that, with response (0x2A11
+ * only has the write property). Written in parallel with the CCCD and without
+ * response, an R-A020 sent no frame at all and dropped the link a few seconds later.
  */
 export class RenphoEs26bbAdapter implements ScaleAdapterCore, GattWiring, HoldForComposition {
   readonly name = 'Renpho ES-26BB';
-  readonly match: MatchDescriptor = { priority: 230, names: { exact: ['es-26bb-b'] } };
+  readonly match: MatchDescriptor = {
+    priority: 230,
+    names: { exact: ['es-26bb-b', 'r-a012', 'r-a020'] },
+  };
   readonly charNotifyUuid = CHR_RESULTS;
   readonly charWriteUuid = CHR_CONTROL;
+  // Multi-char mode: the handler subscribes to the notify binding first and
+  // only then calls onConnected, so the start command goes out once
+  // notifications are on (openScale order: setNotifyOn, then writeTo).
+  readonly characteristics: CharacteristicBinding[] = [
+    { uuid: CHR_RESULTS, type: 'notify' },
+    { uuid: CHR_CONTROL, type: 'write' },
+  ];
 
   private ctx: ConnectionContext | null = null;
 
@@ -59,7 +76,7 @@ export class RenphoEs26bbAdapter implements ScaleAdapterCore, GattWiring, HoldFo
   async onConnected(ctx: ConnectionContext): Promise<void> {
     this.ctx = ctx;
     try {
-      await ctx.write(CHR_CONTROL, START_CMD, false);
+      await ctx.write(CHR_CONTROL, START_CMD, true);
       bleLog.debug(
         `ES-26BB-B: start cmd sent [${START_CMD.map((b) => b.toString(16).padStart(2, '0')).join(' ')}]`,
       );

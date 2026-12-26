@@ -19,6 +19,7 @@ import { CH100_PADDED_NAME } from '../helpers/huawei-ch100.js';
 import { AURA_CURVE_MSD } from '../helpers/aura-curve-captures.js';
 import { FAKE_ADDRESS } from '../helpers/replay/session.js';
 import { ADVERT_501 } from '../fixtures/qn/cs10g-501.js';
+import { R_A020_ADVERT } from '../fixtures/renpho/r-a020.js';
 import { selectSessionAdapter } from '../../src/ble/session/runner.js';
 
 /**
@@ -1194,5 +1195,26 @@ describe('Senssun IF_B7 frame variant 01 03 28', () => {
   it('resolves to Senssun IF_B7, and only Senssun IF_B7 claims it', () => {
     expect(resolveAdapter(ADVERT, adapters)?.name).toBe('Senssun IF_B7');
     expect(adapters.filter((a) => a.matches(ADVERT)).map((a) => a.name)).toEqual(['Senssun IF_B7']);
+  });
+});
+
+// Renpho Elis Solar R-A020 (and R-A012): ES-26BB-B protocol, claimed by name.
+// Its advertisement also carries the Qingniu company id 0x1A10 with model
+// 0x0003, which ES-CS20M claims too, so the name and ES-26BB's higher priority
+// are what pick the right adapter. The advert is the R-A020's from a DEBUG
+// log, its address (also in the manufacturer data) replaced by FAKE_ADDRESS.
+describe('Renpho Elis Solar R-A020/R-A012 advertisements', () => {
+  it('the R-A020 advertisement resolves to Renpho ES-26BB, ahead of ES-CS20M', () => {
+    const info: BleDeviceInfo = R_A020_ADVERT;
+    expect(resolveAdapter(info, adapters)?.name).toBe('Renpho ES-26BB');
+    expect(adapters.filter((a) => a.matches(info)).map((a) => a.name)).toEqual(
+      expect.arrayContaining(['Renpho ES-26BB', 'ES-CS20M']),
+    );
+  });
+
+  it('the name R-A012 resolves to Renpho ES-26BB', () => {
+    expect(resolveAdapter({ localName: 'R-A012', serviceUuids: [] }, adapters)?.name).toBe(
+      'Renpho ES-26BB',
+    );
   });
 });
